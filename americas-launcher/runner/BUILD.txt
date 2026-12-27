@@ -1,0 +1,2 @@
+Larp More Better Intel v0.9.1-intel (Windows-Arc / Intel UMA low-RAM)
+Baseline: larp-more-better v0.9.1 (larp-frontier, GPL-3.0-or-later)
