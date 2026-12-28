@@ -296,8 +296,39 @@ fn base_flags(root: &Path, config: &Config) -> Vec<OsString> {
         flag.push(root.join(dir).as_os_str());
         flags.push(flag);
     }
+    for dir in windows_ucrt_include_dirs() {
+        let mut flag = OsString::from("-I");
+        flag.push(dir.as_os_str());
+        flags.push(flag);
+    }
     flags.extend(config.isa.iter().map(OsString::from));
     flags
+}
+
+/// Windows UCRT and CRT include directories visible to the Windows-targeting C compiler.
+/// On Linux hosts cross-compiling with cargo-xwin they live in the xwin SDK
+/// and CRT caches; on native Windows toolchains they are usually pointed at by `INCLUDE`.
+fn windows_ucrt_include_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    // Environment variable set by native MSVC / cargo-xwin.
+    if let Ok(include) = std::env::var("INCLUDE") {
+        for part in include.split([';', ':']) {
+            let dir = PathBuf::from(part.trim());
+            if dir.is_dir() {
+                dirs.push(dir);
+            }
+        }
+    }
+    // cargo-xwin's default SDK and CRT cache locations.
+    if dirs.is_empty() {
+        if let Ok(home) = std::env::var("HOME") {
+            let sdk = PathBuf::from(home.clone()).join(".cache/cargo-xwin/xwin/sdk/include/ucrt");
+            let crt = PathBuf::from(home).join(".cache/cargo-xwin/xwin/crt/include");
+            if sdk.is_dir() { dirs.push(sdk); }
+            if crt.is_dir() { dirs.push(crt); }
+        }
+    }
+    dirs
 }
 
 fn compile_all(root: &Path, out_dir: &Path, units: &[Unit], config: &Config) -> Vec<PathBuf> {
